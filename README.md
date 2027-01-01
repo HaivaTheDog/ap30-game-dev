@@ -83,3 +83,7 @@ These checks use a card that lies, text in random boxes, the Cart Player's core,
 ## A new game
 
 Each game gets its own repository. Make a folder with `cart.json` and its sources, as `carts/kittest` has. `assets` or `assets_tool` in cart.json name the pictures and levels; `assets.h` then has them as `A_NAME`. Read only into static variables: the player refuses others.
+
+## Licence
+
+[MIT](LICENSE). `sdk/` has its own MIT licence with its authors' names (`sdk/LICENSE`), and the preview's letters are BSD (`preview/LETTERS-LICENSE`). The games you make are yours.
