@@ -54,24 +54,24 @@ static int kit_load(unsigned asset, void *to, unsigned room)
 }
 #ifdef KIT_RING                                                          /* its bytes, a multiple of 4 */
 static uint8_t kit_ring[KIT_RING] __attribute__((aligned(4)));
-static uint32_t kit_held[KIT_ASSETS];                                    /* 1 + where it is in the ring */
+static uint32_t kit_where[KIT_ASSETS];                                    /* 1 + where it is in the ring */
 static uint32_t kit_sulk[KIT_ASSETS];                                    /* not again before this tick: a failing card mustn't slow the game down */
 /* Good until the next kit_get(): what comes later may take its place. */
 static const void *kit_get(unsigned asset)
 {
     static unsigned next;
     if (asset >= KIT_ASSETS) return 0;
-    if (kit_held[asset]) return kit_ring + kit_held[asset] - 1;
+    if (kit_where[asset]) return kit_ring + kit_where[asset] - 1;
     unsigned bytes = (kit_assets[asset].bytes + 3u) & ~3u;
     if (bytes > KIT_RING || (kit_sulk[asset] && (int32_t)(AP30->ticks() - kit_sulk[asset]) < 0)) return 0;
     if (next + bytes > KIT_RING) next = 0;
     for (unsigned i = 0; i < KIT_ASSETS; i++)
-        if (kit_held[i] && kit_held[i] - 1 < next + bytes && next < kit_held[i] - 1 + kit_assets[i].bytes) kit_held[i] = 0;
+        if (kit_where[i] && kit_where[i] - 1 < next + bytes && next < kit_where[i] - 1 + kit_assets[i].bytes) kit_where[i] = 0;
     if (!kit_load(asset, kit_ring + next, KIT_RING - next)) { kit_sulk[asset] = (AP30->ticks() + 50) | 1; return 0; }
     kit_sulk[asset] = 0;
-    kit_held[asset] = next + 1;
+    kit_where[asset] = next + 1;
     next += bytes;
-    return kit_ring + kit_held[asset] - 1;
+    return kit_ring + kit_where[asset] - 1;
 }
 #endif
 #endif

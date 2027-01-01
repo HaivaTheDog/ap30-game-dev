@@ -19,7 +19,7 @@ Pictures and levels don't count as code: they stay in the cart's file and are re
 ## On the real player
 
 - **Measure every text.** A centred text wider than its box goes on in a second line. Below row 239 that spoils the whole picture: it lands at the top of the screen. This was Forest Bringer's flicker. Use `kit/kit_text.h`.
-- **The two font sizes are named the wrong way round in `cart.h`.** Font 2, the usual one, is the 16-pixel one.
+- **Font 2, the usual one, is the 16-pixel one**; font 1 is the small one. Older copies of `cart.h` say it the wrong way round.
 - **Give everything read from the card a sum.** Cards store files in pieces, and firmware before 2027-01-01 could then read the wrong part. Frost Hollow crashed on a damaged picture; Forest Bringer's animals stood still. Use `kit/kit_load.h`.
 - **Read only into static variables.** The player refuses any other place; the Cart Player doesn't mind.
 - **The screen needs no pauses.** Kit Test sent the two parts with pauses of 0 to 20 ticks, and all were fine.

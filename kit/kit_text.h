@@ -1,12 +1,13 @@
-/* Text that stays in its box. The widths are those of the player's letters
- * (kit_widths.h, made by tools/kit.py from the firmware you built).
+/* Text that stays in its box. The letters' widths are measured on the player
+ * itself, the first time each is used: so call these only from draw(). (With
+ * the firmware project at hand, tools/kit.py builds their widths in instead.)
  *
  *   kit_text(x0, y, x1, "Hold A for a hint", ink, CART_TEXT_CENTRE)   one line; "..." if it is too long
  *   kit_paragraph(x0, y0, x1, y1, words, ink, 14)                      as many lines as fit; returns what is left
  *
  * Both corners belong to the box. They use the letters of 16 pixels, as
- * draw() starts; for those of 12 set AP30->font(1) and kit_font = 1, then back to 2.
- * (cart.h has the two the wrong way round; a real AP30 and its code agree on this.)
+ * draw() starts. kit_letters(1) changes to those of 12, kit_letters(2) back. Go
+ * back before draw() ends.
  *
  * Why it matters: the player goes on in a second line when a centred text is too
  * wide. Below row 239 that spoils the whole picture: it lands at the top. */
@@ -16,12 +17,45 @@
 #include "kit_widths.h"
 enum { KIT_LINE = 47 };                                                  /* the player draws no more letters at once */
 static unsigned kit_font = 2;
+static inline void kit_letters(unsigned font) { AP30->font(font); kit_font = font; }
+#ifdef KIT_MEASURE
+/* Where the last lit dot of these letters is. They are written over a corner of the picture, which is put back. */
+static int kit_reach(char a, char b)
+{
+    enum { X = 100, Y = 100, WIDE = 48, HIGH = 16 };
+    static uint16_t kept[HIGH][WIDE];
+    char s[3] = { a, b, 0 };
+    int last = -1;
+    uint16_t *row = cart_row(Y);
+    __asm__("" : "+r"(row));
+    for (int y = 0; y < HIGH; y++) for (int x = 0; x < WIDE; x++) { kept[y][x] = row[y * CART_W + X + x]; row[y * CART_W + X + x] = 0; }
+    AP30->text(X, Y, CART_W - 1, s, 0xffff, CART_TEXT_LEFT);
+    for (int y = 0; y < HIGH; y++) for (int x = 0; x < WIDE; x++) {
+        if (row[y * CART_W + X + (x ^ 1)] && x > last) last = x;
+    }
+    for (int y = 0; y < HIGH; y++) for (int x = 0; x < WIDE; x++) row[y * CART_W + X + x] = kept[y][x];
+    return last;
+}
+static int kit_letter(char c)
+{
+    static uint8_t wide[2][95];                                          /* 1 more than it is; 0: not measured yet */
+    unsigned i = (unsigned char)c - 32u;
+    if (i > 94) i = '?' - 32;
+    uint8_t *w = &wide[kit_font == 1][i];
+    if (!*w) {
+        int n = kit_reach((char)(i + 32), '|') - kit_reach('|', 0);
+        *w = (uint8_t)(1 + (n > 1 && n < 17 ? n : 10));                  /* should it ever not work: a safe guess */
+    }
+    return *w - 1;
+}
+#else
 static int kit_letter(char c)
 {
     unsigned i = (unsigned char)c - 32u;
     if (i > 94) i = '?' - 32;
     return kit_font == 1 ? kit_wide_small[i] : kit_wide_large[i];
 }
+#endif
 static int kit_width(const char *s) { int w = 0; while (*s) w += kit_letter(*s++); return w; }
 static unsigned kit_height(void) { return kit_font == 1 ? 12 : 16; }
 

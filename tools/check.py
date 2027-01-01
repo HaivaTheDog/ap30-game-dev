@@ -14,9 +14,9 @@ def sealed(b):
     """A file damaged on purpose, with its outer sums put right: only the toolkit's own are left to notice."""
     b = bytearray(b); e = extra_at(b); n = struct.unpack_from("<I", b, 28)[0]
     struct.pack_into("<I", b, 36, zlib.crc32(b[e:e + n])); struct.pack_into("<I", b, 508, zlib.crc32(b[:508])); return bytes(b)
-def symbols():
+def symbols(name="kittest"):
     from toolchain import tool
-    out = subprocess.run([tool("llvm-nm"), str(root / "build/obj/kittest/kittest/cart.elf")], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([tool("llvm-nm"), str(root / f"build/obj/{name}/{name}/cart.elf")], capture_output=True, text=True, check=True).stdout
     return {p[2]: int(p[0], 16) for p in map(str.split, out.splitlines()) if len(p) == 3}
 
 def kit():
@@ -31,9 +31,8 @@ class Player:
         import build as player
         d = tempfile.mkdtemp(); peek = pathlib.Path(d) / "peek.c"
         peek.write_text('unsigned cpu_read(void*,unsigned,int);\nvoid cpu_write(void*,unsigned,unsigned,int);\n__attribute__((visibility("default"),used)) void poke(unsigned at,unsigned v,int n){cpu_write(0,at,v,n);}\n__attribute__((visibility("default"),used)) unsigned peek(unsigned at,int n){return cpu_read(0,at,n);}\n')
-        # The Cart Player has the two sizes of letters the wrong way round. Here they are as on a real AP30.
-        here = pathlib.Path(player.CORE[0]).parent; core = pathlib.Path(player.CORE[0]).read_text(); assert core.count("small=font==2") == 1
-        core = re.sub(r'#include "([^"]+)"', lambda m: f'#include "{(here / m[1]).resolve()}"' if (here / m[1]).exists() else m[0], core.replace("small=font==2", "small=font==1"))
+        here = pathlib.Path(player.CORE[0]).parent; core = pathlib.Path(player.CORE[0]).read_text()
+        core = re.sub(r'#include "([^"]+)"', lambda m: f'#include "{(here / m[1]).resolve()}"' if (here / m[1]).exists() else m[0], core)
         (pathlib.Path(d) / "player.c").write_text(core); player.CORE = [str(pathlib.Path(d) / "player.c")] + player.CORE[1:] + [str(peek)]
         L = self.L = C.CDLL(player.library(d)); self.at = symbols(); self.now = 1000
         for f in ("cart_file", "clock_in", "sound_in", "frame", "cart_saves"): getattr(L, f).restype = C.c_void_p
@@ -123,7 +122,19 @@ def real(pieces, gaps=(), seed=0):
         rest(40); tap(UP)
     return f"On the player's own code: pauses of {', '.join(map(str, gaps))} ticks on the screen page are exactly that long"
 
-PARTS = {"kit": kit, "cart": cart, **{f"real {i}": lambda i=i: real(False, GAPS[2 * i:2 * i + 2]) for i in range(4)}, **{f"pieces {i}": lambda i=i: real(True, seed=i + 1) for i in range(4)}}
+def letters():
+    """The widths a game measures by itself are the player's own, in the player's own code."""
+    import kit as K
+    gam = K.build(root / "carts/letters", measure=True); os.chdir(sdk)
+    import verify_carts as V
+    v, c = V.v, V.c; suite, tbl = "build/suite_orange", v.load_fw_table(); stubs = v.build_hifiyf23_stubs(tbl); c.load_fonts(suite); disk = V.fat_disk({"X.GAM": gam.read_bytes()})
+    m = V.Rig(suite, tbl, stubs, V.MENU, disk); m = V.Rig(suite, tbl, stubs, V.HOST, disk, arg=m.pick("Letters"), text=True); at = symbols("letters")
+    for _ in range(4): m.one()
+    assert m.m.uc.mem_read(at["done"], 1) == b"\1"; got = bytes(m.m.uc.mem_read(at["found"], 190)); want = bytes(sum(K.widths(), []))
+    assert got == want, [(chr(32 + i % 95), i // 95, a, b) for i, (a, b) in enumerate(zip(got, want)) if a != b]
+    return "On the player's own code: a game measures all 190 letters right"
+
+PARTS = {"kit": kit, "letters": letters, "cart": cart, **{f"real {i}": lambda i=i: real(False, GAPS[2 * i:2 * i + 2]) for i in range(4)}, **{f"pieces {i}": lambda i=i: real(True, seed=i + 1) for i in range(4)}}
 if __name__ == "__main__":
     if len(sys.argv) > 1: print(PARTS[sys.argv[1]]()); sys.exit()
     t = time.time(); jobs = {n: subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for n in PARTS}; bad = 0

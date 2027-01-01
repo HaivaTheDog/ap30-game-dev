@@ -7,6 +7,7 @@ They go into the cart's file, and assets.h names them A_TREES and so on."""
 import argparse, importlib.util, json, os, pathlib, shutil, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 sdk = pathlib.Path(os.environ.get("AP30_SDK", pathlib.Path.home() / "ap30-saves"))
+if not (sdk / "tools/cart.py").exists(): sdk = root / "sdk"                # everything needed is there, except the letters' widths
 
 def kit_sum(data):
     s = len(data)
@@ -30,10 +31,11 @@ def pack(assets):
     head = "#ifndef KIT_ASSETS_H\n#define KIT_ASSETS_H\n#include <stdint.h>\n"
     return blob, head + "enum { " + ", ".join(names + ["KIT_ASSETS"]) + " };\nstatic const struct { uint32_t at, bytes, sum; } kit_assets[] = {\n" + ",\n".join(rows) + "\n};\n#endif\n"
 
-def build(folder, out=None, name=None, defines=()):
+def build(folder, out=None, name=None, defines=(), measure=False):
     sys.path.insert(0, str(sdk / "tools"))
     import cart
     folder = pathlib.Path(folder).resolve(); about = json.loads((folder / "cart.json").read_text())
+    measure = measure or not (sdk / "build/suite_orange/work/font1.bin").exists()
     name = name or folder.name; work = root / "build/src" / name
     assets = {k: (folder / v).read_bytes() for k, v in about.pop("assets", {}).items()}
     if "assets_tool" in about:
@@ -41,7 +43,9 @@ def build(folder, out=None, name=None, defines=()):
         assets.update(m.assets())
     shutil.rmtree(work, ignore_errors=True); shutil.copytree(folder, work)           # build/ is ours
     for h in (root / "kit").glob("*.h"): shutil.copy(h, work)
-    for w, kind in zip(widths(), ("small", "large")):
+    if measure: (work / "kit_widths.h").write_text("#define KIT_MEASURE 1\n")
+    else:
+      for w, kind in zip(widths(), ("small", "large")):
         with open(work / "kit_widths.h", "a") as f: f.write(f"static const uint8_t kit_wide_{kind}[95] = {{{','.join(map(str, w))}}};\n")
     if assets:
         blob, head = pack(assets); (work / "assets.bin").write_bytes(blob); (work / "assets.h").write_text(head); about["extra"] = "assets.bin"

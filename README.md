@@ -1,19 +1,51 @@
 # AP30 game development
 
-Everything shared between our games for the Hidizs AP30: the toolkit, a test cart for the real player, and [what we learned about the device](docs/lessons.md). Each game has a repository of its own.
+A starter kit for small games and apps on the Hidizs AP30 music player. You can write the C yourself, or have an AI assistant do it:
 
-| Game | Repository | What it is |
-|---|---|---|
-| Forest Bringer | [forest-bringer](https://github.com/HaivaTheDog/forest-bringer) | A squirrel grows a path through the treetops |
-| Frost Hollow | [frost-hollow](https://github.com/HaivaTheDog/frost-hollow) | A bunny's ice mazes, with a fox and an owl |
-| Burrow | [burrow](https://github.com/HaivaTheDog/burrow) | A mole digs for gems under falling rocks |
-| Otter Deep | [otter-deep](https://github.com/HaivaTheDog/otter-deep) | A sea otter dives for treasure; the first game made of several parts |
+1. Give **[MAKE-A-GAME.md](MAKE-A-GAME.md)** to any AI assistant and tell it your idea. It describes the device, its limits and every function.
+2. Choose **Use this template** above to get a copy of this project, and put the file the AI writes into `games/`. GitHub builds the game for you.
+3. Download it, play it in your browser, and copy the `.GAM` file to the player.
 
-The player's software and the tools that build a cart are in [ap30-custom-firmware](https://github.com/HaivaTheDog/ap30-custom-firmware). Otter Deep uses the toolkit. The other three are older and don't; new ones should.
+The player needs the [custom firmware](https://github.com/HaivaTheDog/ap30-custom-firmware). This is an independent project, not affiliated with or endorsed by Hidizs.
+
+`games/` has two small examples: **Firefly**, a game, and **Tea Timer**, an app.
+
+## Building on your own computer
+
+With Python 3.11 or newer, on Windows, macOS or Linux. Nothing else is needed, and no firmware.
+
+    python3 -m venv .venv
+    .venv/bin/pip install -r requirements.txt        # on Windows: .venv\Scripts\pip
+    .venv/bin/python build.py
+
+For each game in `games/`, `out/` then has the `.GAM` file, a page to play it in the browser, and pictures of its screen. `build.py` also plays every game for a while and tells you about crashes and texts that don't fit.
+
+## What is where
+
+| | |
+|---|---|
+| `MAKE-A-GAME.md` | The guide, for people and for their AI |
+| `games/` | Your games, and the two examples |
+| `kit/` | The toolkit: drawing, text, buttons, pictures and saves |
+| `preview/` | The simulated player and the page to play in. Its letters are [Spleen](https://github.com/fcambus/spleen) by Frederic Cambus (BSD licence, `preview/LETTERS-LICENSE`), not the player's own |
+| `sdk/` | What builds a cart, copied from the firmware project by `tools/sync_sdk.py` (MIT licence, `sdk/LICENSE`) |
+| `docs/lessons.md` | What we learned about the device |
+| `carts/` | Test carts for the real player |
+
+## Demos made so far
+
+Small demos that try out what the player can do. They are not finished games.
+
+| Demo | What it tries |
+|---|---|
+| Forest Bringer | Turn-based puzzles with a squirrel, in four seasons |
+| Frost Hollow | One-screen ice mazes with a bunny |
+| Burrow | Digging puzzles with a mole |
+| Otter Deep | Free movement in a scrolling sea, built from several programs in one file |
 
 # The toolkit
 
-Small pieces of C that game carts (.GAM) for the AP30 share. A cart includes only what it uses, and the rest costs nothing. Rules, pictures and looks stay with each game.
+Small pieces of C that carts (.GAM) share. A cart includes only what it uses, and the rest costs nothing. Rules, pictures and looks stay with each game.
 
 | File | For | What it takes care of |
 |---|---|---|
@@ -23,18 +55,23 @@ Small pieces of C that game carts (.GAM) for the AP30 share. A cart includes onl
 
 Each file explains its use at the top. `carts/kittest` uses all three.
 
-**Not in it yet:** sending parts of the screen (Kit Test on a real AP30: any pause between the two parts is fine, also none), sprites and movement, music, buttons and menus.
+`kit/kit_draw.h`, `kit/kit_keys.h` draw shapes and pictures and read the buttons. MAKE-A-GAME.md explains them.
 
-## Build and check
+`kit/kit.h` brings all of them.
 
-Needs the firmware project, built, at `~/ap30-saves` or in `AP30_SDK`. Its `.venv` has the Python packages.
+## For work on the toolkit itself
+
+    python tools/check_build.py                                         # build.py and every promise in MAKE-A-GAME.md; 10 seconds
+    python tools/sync_sdk.py --check                                    # sdk/ is the same as in the firmware project
+
+The rest needs the firmware project, built, at `~/ap30-saves` or in `AP30_SDK`. Its `.venv` has the Python packages.
 
     ~/ap30-saves/.venv/bin/python tools/kit.py build carts/kittest     # build/KITTEST.GAM
-    ~/ap30-saves/.venv/bin/python tools/check.py                       # about 45 seconds
+    ~/ap30-saves/.venv/bin/python tools/check.py                       # about a minute
 
-The checks use a card that lies, text in random boxes, the Cart Player's core, and the player's own code in an emulator with the file stored in pieces. None of them shows what the real screen does.
+These checks use a card that lies, text in random boxes, the Cart Player's core, and the player's own code in an emulator with the file stored in pieces. None of them shows what the real screen does.
 
-The letters' widths are read from the firmware you built, into `build/`. Don't publish that folder.
+`tools/kit.py` reads the letters' widths from the firmware you built, into `build/`. Don't publish that folder. Games built with `build.py` measure the letters on the player instead.
 
 ## Kit Test, on a real AP30
 
