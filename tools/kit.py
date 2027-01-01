@@ -35,14 +35,14 @@ def build(folder, out=None, name=None, defines=()):
     import cart
     folder = pathlib.Path(folder).resolve(); about = json.loads((folder / "cart.json").read_text())
     name = name or folder.name; work = root / "build/src" / name
-    shutil.rmtree(work, ignore_errors=True); shutil.copytree(folder, work)           # build/ is ours
-    for h in (root / "kit").glob("*.h"): shutil.copy(h, work)
-    for w, kind in zip(widths(), ("small", "large")):
-        with open(work / "kit_widths.h", "a") as f: f.write(f"static const uint8_t kit_wide_{kind}[95] = {{{','.join(map(str, w))}}};\n")
     assets = {k: (folder / v).read_bytes() for k, v in about.pop("assets", {}).items()}
     if "assets_tool" in about:
         spec = importlib.util.spec_from_file_location("assets_tool", folder / about.pop("assets_tool")); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
         assets.update(m.assets())
+    shutil.rmtree(work, ignore_errors=True); shutil.copytree(folder, work)           # build/ is ours
+    for h in (root / "kit").glob("*.h"): shutil.copy(h, work)
+    for w, kind in zip(widths(), ("small", "large")):
+        with open(work / "kit_widths.h", "a") as f: f.write(f"static const uint8_t kit_wide_{kind}[95] = {{{','.join(map(str, w))}}};\n")
     if assets:
         blob, head = pack(assets); (work / "assets.bin").write_bytes(blob); (work / "assets.h").write_text(head); about["extra"] = "assets.bin"
     about["defines"] = about.get("defines", []) + list(defines)

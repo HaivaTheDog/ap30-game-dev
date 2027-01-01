@@ -30,7 +30,7 @@ class Player:
     def __init__(self):
         import build as player
         d = tempfile.mkdtemp(); peek = pathlib.Path(d) / "peek.c"
-        peek.write_text('unsigned cpu_read(void*,unsigned,int);\n__attribute__((visibility("default"),used)) unsigned peek(unsigned at,int n){return cpu_read(0,at,n);}\n')
+        peek.write_text('unsigned cpu_read(void*,unsigned,int);\nvoid cpu_write(void*,unsigned,unsigned,int);\n__attribute__((visibility("default"),used)) void poke(unsigned at,unsigned v,int n){cpu_write(0,at,v,n);}\n__attribute__((visibility("default"),used)) unsigned peek(unsigned at,int n){return cpu_read(0,at,n);}\n')
         # The Cart Player has the two sizes of letters the wrong way round. Here they are as on a real AP30.
         here = pathlib.Path(player.CORE[0]).parent; core = pathlib.Path(player.CORE[0]).read_text(); assert core.count("small=font==2") == 1
         core = re.sub(r'#include "([^"]+)"', lambda m: f'#include "{(here / m[1]).resolve()}"' if (here / m[1]).exists() else m[0], core.replace("small=font==2", "small=font==1"))
