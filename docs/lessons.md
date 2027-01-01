@@ -12,6 +12,8 @@ Found while making Frost Hollow, Burrow and Forest Bringer. Each of these cost r
 | A save | 120 bytes |
 | Time | 1 tick = 10 ms |
 
+The limits for code and variables are for one program. A cart can hold up to 32, and each has all of that room: a harbor and a dive, say. They share the save and the pictures, and hand up to 64 bytes along. Put `parts` in `cart.json` and call `AP30->part()`; the firmware's `docs/carts.md` explains it. It needs firmware from 2027-01-01 with version 3 of the functions. Tried on a real AP30 with Otter Deep.
+
 Pictures and levels don't count as code: they stay in the cart's file and are read when needed.
 
 ## On the real player
@@ -21,6 +23,8 @@ Pictures and levels don't count as code: they stay in the cart's file and are re
 - **Give everything read from the card a sum.** Cards store files in pieces, and firmware before 2027-01-01 could then read the wrong part. Frost Hollow crashed on a damaged picture; Forest Bringer's animals stood still. Use `kit/kit_load.h`.
 - **Read only into static variables.** The player refuses any other place; the Cart Player doesn't mind.
 - **The screen needs no pauses.** Kit Test sent the two parts with pauses of 0 to 20 ticks, and all were fine.
+- **Only one button counts at a time.** No diagonals, and no A while an arrow is held. Let things curve towards the arrow instead.
+- **Free movement through a large scrolling world works.** Otter Deep draws the whole screen for every picture. The emulator's estimate is 23 to 35 pictures a second.
 - **Saves belong to the cart's name.** Rename the game and its old saves are not found.
 - **The song may only change the picture**, never the rules or the speed.
 

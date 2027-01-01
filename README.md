@@ -7,8 +7,9 @@ Everything shared between our games for the Hidizs AP30: the toolkit, a test car
 | Forest Bringer | [forest-bringer](https://github.com/HaivaTheDog/forest-bringer) | A squirrel grows a path through the treetops |
 | Frost Hollow | [frost-hollow](https://github.com/HaivaTheDog/frost-hollow) | A bunny's ice mazes, with a fox and an owl |
 | Burrow | [burrow](https://github.com/HaivaTheDog/burrow) | A mole digs for gems under falling rocks |
+| Otter Deep | [otter-deep](https://github.com/HaivaTheDog/otter-deep) | A sea otter dives for treasure; the first game made of several parts |
 
-The player's software and the tools that build a cart are in [ap30-custom-firmware](https://github.com/HaivaTheDog/ap30-custom-firmware). These three games are older than the toolkit and don't use it; new ones should.
+The player's software and the tools that build a cart are in [ap30-custom-firmware](https://github.com/HaivaTheDog/ap30-custom-firmware). Otter Deep uses the toolkit. The other three are older and don't; new ones should.
 
 # The toolkit
 
