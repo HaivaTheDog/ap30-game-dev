@@ -1,0 +1,9 @@
+{
+  "file": "KITTEST",
+  "name": "Kit Test",
+  "version": "0.2",
+  "author": "HaivaTheDog",
+  "icon": ["########", "#......#", "#.....##", "#....#.#", "##..#..#", "#.##...#", "#......#", "########"],
+  "sources": ["kittest.c"],
+  "assets_tool": "assets.py"
+}
